@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>اكسترا كلين - خدمات تنظيف احترافية</title>
+    <style>
+        :root { --primary: #00a8e8; --primary-dark: #007cb0; --bg-light: #f4faff; --text-dark: #2b3a42; --white: #ffffff; --gray: #e1f0fa; }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: var(--bg-light); color: var(--text-dark); padding-bottom: 60px; }
+        header { background: var(--white); padding: 15px 5%; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.05); position: sticky; top: 0; z-index: 1000; }
+        .logo { font-size: 24px; font-weight: bold; color: var(--primary); }
+        .cart-btn { background: var(--primary); color: var(--white); border: none; padding: 10px 20px; border-radius: 25px; cursor: pointer; font-weight: bold; position: relative; }
+        .cart-count { background: red; color: white; border-radius: 50%; padding: 2px 7px; font-size: 12px; position: absolute; top: -5px; right: -5px; }
+        .hero { text-align: center; padding: 40px 20px; background: linear-gradient(135deg, #e6f5ff 0%, var(--white) 100%); border-bottom: 3px solid var(--gray); }
+        .container { max-width: 1200px; margin: 30px auto; padding: 0 20px; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 25px; }
+        .card { background: var(--white); border-radius: 15px; overflow: hidden; box-shadow: 0 5px 15px rgba(0,0,0,0.03); border: 1px solid var(--gray); display: flex; flex-direction: column; }
+        .card-img { height: 160px; background-size: contain; background-repeat: no-repeat; background-position: center; background-color: #eaf6ff; padding: 10px; }
+        .card-body { padding: 20px; flex-grow: 1; display: flex; flex-direction: column; justify-content: space-between; }
+        .price { color: var(--primary-dark); font-weight: bold; margin-bottom: 15px; }
+        .input-group { display: flex; gap: 10px; align-items: center; margin-bottom: 15px; }
+        .input-group input, .input-group select { padding: 8px; border: 1px solid var(--primary); border-radius: 8px; width: 80px; text-align: center; }
+        .add-btn { background: var(--white); border: 2px solid var(--primary); color: var(--primary); padding: 8px; border-radius: 8px; width: 100%; cursor: pointer; font-weight: bold; transition: 0.3s; }
+        .add-btn:hover { background: var(--primary); color: var(--white); }
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 2000; justify-content: center; align-items: center; }
+        .modal-content { background: var(--white); padding: 30px; border-radius: 20px; width: 90%; max-width: 500px; max-height: 90vh; overflow-y: auto; position: relative; }
+        .close-btn { position: absolute; top: 15px; left: 15px; font-size: 24px; cursor: pointer; color: #aaa; }
+        .cart-item { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--gray); }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; font-weight: bold; font-size: 14px; }
+        .form-group input { width: 100%; padding: 10px; border: 1px solid var(--gray); border-radius: 8px; }
+        .submit-btn { background: #25d366; color: white; border: none; width: 100%; padding: 12px; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <button class="cart-btn" onclick="toggleModal(true)">🛒 السلة <span class="cart-count" id="cart-count">0</span></button>
+        <div class="logo">✨ اكسترا كلين</div>
+    </header>
+
+    <section class="hero">
+        <h1>أكسترا كلين لخدمات التنظيف</h1>
+        <p>توصيل مجاني عند حجز خدمات بـ 30 ألف دينار أو أكثر!</p>
+    </section>
+
+    <div class="container" id="products-container"></div>
+
+    <div class="modal" id="cart-modal">
+        <div class="modal-content">
+            <span class="close-btn" onclick="toggleModal(false)">&times;</span>
+            <h2 style="margin-bottom:20px; color:var(--primary-dark);">تفاصيل الحجز والسلة</h2>
+            <div id="cart-items-list"></div>
+            <div id="delivery-info" style="padding: 10px 0; border-bottom: 1px solid var(--gray); font-size: 14px;"></div>
+            <div class="cart-item" id="cart-total-price" style="font-weight:bold; font-size:18px; border-bottom:none;">المجموع: 0 د.ع</div>
+            <form onsubmit="sendOrder(event)" style="margin-top:20px;">
+                <div class="form-group"><label>الاسم:</label><input type="text" id="cust-name" required></div>
+                <div class="form-group"><label>رقم الهاتف:</label><input type="tel" id="cust-phone" required></div>
+                <div class="form-group"><label>العنوان:</label><input type="text" id="cust-address" required></div>
+                <div class="form-group"><label>وقت الحجز:</label><input type="datetime-local" id="cust-time" required></div>
+                <button type="submit" class="submit-btn">إرسال الطلب تلقائياً عبر واتساب 📱</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const services = [
+            { id: 1, name: "تخم ملكي لكل مقعد", price: 7000, type: "qty", unit: "مقعد", img: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='%2300a8e8'><path d='M20 50h60v20H20zM30 30h40v20H30z'/></svg>" },
+            { id: 2, name: "تخم مودرن لكل مقعد", price: 6000, type: "qty", unit: "مقعد", img: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='%2300a8e8'><path d='M15 45h70v25H15zM25 35h50v10H25z'/></svg>" },
+            { id: 3, name: "زوالي (سجاد)", price: 2000, type: "qty", unit: "متر", img: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='%2300a8e8'><rect x='10' y='25' width='80' height='50' rx='5'/></svg>" },
+            { id: 4, name: "ستائر", price: 2000, type: "qty", unit: "متر عرض", img: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='%2300a8e8'><path d='M15 20h25v60H15zm45 0h25v60H45z'/></svg>" },
+            { id: 5, name: "بطانيات خفيفة", price: 5000, type: "select", options: [{n:"نفر",p:5000},{n:"نفرين",p:6000}], img: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='%2300a8e8'><rect x='15' y='20' width='70' height='60' rx='8'/></svg>" },
+            { id: 6, name: "بطانيات ثقيلة", price: 7000, type: "select", options: [{n:"نفر",p:7000},{n:"نفرين",p:8000}], img: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='%2300a8e8'><rect x='15' y='20' width='70' height='60' rx='12'/></svg>" },
+            { id: 7, name: "قاط رسمي أو فستان سهرة", price: 15000, type: "qty", unit: "قطعة", img: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='%2300a8e8'><path d='M30 20l20 20 20-20v60H30z'/></svg>" },
+            { id: 8, name: "ملابس - قطع خفيفة", price: 3000, type: "qty", unit: "قطعة", img: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='%2300a8e8'><path d='M35 30h30v40H35z'/></svg>" },
+            { id: 9, name: "ملابس - قطع متوسطة", price: 6000, type: "qty", unit: "قطعة", img: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='%2300a8e8'><path d='M30 25h40v50H30z'/></svg>" },
+            { id: 10, name: "ملابس - قطع ثقيلة", price: 10000, type: "qty", unit: "قطعة", img: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='%2300a8e8'><path d='M25 25h50v55H25z'/></svg>" }
+        ];
+
+        let cart = [];
+
+        function render() {
+            document.getElementById('products-container').innerHTML = services.map(s => `
+                <div class="card">
+                    <div class="card-img" style="background-image:url(\\"${s.img}\\")"></div>
+                    <div class="card-body">
+                        <div>
+                            <h3>${s.name}</h3>
+                            <p class="price">${s.type==='select'?'حسب الاختيار':s.price+' د.ع / '+s.unit}</p>
+                        </div>
+                        <div class="input-group">
+                            ${s.type==='select'?`<select id="opt-${s.id}">${s.options.map((o,i)=>`<option value="${i}">${o.n}</option>`).join('')}</select>`:`<label>${s.unit}:</label>`}
+                            <input type="number" id="qty-${s.id}" value="1" min="1">
+                        </div>
+                        <button class="add-btn" onclick="addToCart(${s.id})">إضافة للسلة 🛒</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function addToCart(id) {
+            const s = services.find(x => x.id === id);
+            const qty = parseInt(document.getElementById(`qty-${id}`).value) || 1;
+            let name = s.name, price = s.price;
+            if(s.type === 'select') {
+                const idx = document.getElementById(`opt-${id}`).value;
+                name = `${s.name} (${s.options[idx].n})`;
+                price = s.options[idx].p;
+            }
+            cart.push({ name, qty, price, total: price * qty });
+            updateCart();
+            alert("تمت الإضافة!");
+        }
+
+        function updateCart() {
+            document.getElementById('cart-count').innerText = cart.length;
+            const subtotal = cart.reduce((a, b) => a + b.total, 0);
+            
+            let delivery = 0;
+            let deliveryText = "";
+            if (cart.length > 0) {
+                if (subtotal < 30000) {
+                    delivery = 5000;
+                    deliveryText = `<span style="color:orange;">🚚 التوصيل: 5,000 د.ع (باقي ${(30000 - subtotal)} د.ع للتوصيل المجاني)</span>`;
+                } else {
+                    delivery = 0;
+                    deliveryText = `<span style="color:green; font-weight:bold;">🚚 التوصيل: مجاني 🎉</span>`;
+                }
+            }
+            
+            const total = subtotal + delivery;
+            
+            document.getElementById('cart-items-list').innerHTML = cart.map(x => `<div class="cart-item"><span>${x.name} × ${x.qty}</span><span>${x.total} د.ع</span></div>`).join('');
+            document.getElementById('delivery-info').innerHTML = deliveryText;
+            document.getElementById('cart-total-price').innerText = `المجموع الكلي: ${total} دينار`;
+        }
+
+        function toggleModal(show) { document.getElementById('cart-modal').style.display = show ? 'flex' : 'none'; }
+
+        function sendOrder(e) {
+            e.preventDefault();
+            if(!cart.length) return alert("السلة فارغة!");
+            const name = document.getElementById('cust-name').value;
+            const phone = document.getElementById('cust-phone').value;
+            const addr = document.getElementById('cust-address').value;
+            const time = document.getElementById('cust-time').value;
+            
+            const subtotal = cart.reduce((a, b) => a + b.total, 0);
+            const delivery = subtotal < 30000 ? 5000 : 0;
+            const total = subtotal + delivery;
+            
+            let txt = `*طلب جديد من اكسترا كلين*%0A*الاسم:* ${name}%0A*الهاتف:* ${phone}%0A*العنوان:* ${addr}%0A*الوقت:* ${time}%0A%0A*الخدمات:*%0A`;
+            cart.forEach((x,i) => txt += `${i+1}- ${x.name} | العدد: ${x.qty} | السعر: ${x.total} د.ع%0A`);
+            
+            txt += `%0A*سعر الخدمات:* ${subtotal} د.ع`;
+            txt += `%0A*التوصيل:* ${delivery === 0 ? 'مجاني' : delivery + ' د.ع'}`;
+            txt += `%0A*المجموع الكلي للطلب:* ${total} دينار`;
+            
+            window.open(`https://api.whatsapp.com/send?phone=9647515412239&text=${txt}`, '_blank');
+            cart = []; updateCart(); toggleModal(false);
+        }
+        render();
+    </script>
+</body>
+</html>
